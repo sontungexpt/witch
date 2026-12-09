@@ -790,11 +790,28 @@ witch.load_module_once(name)   -- apply a module's highlights once; see Manual l
 
 ## Contributing
 
-Because I follow minimalism, I just support the basic features I use.
+Witch is intentionally minimal — I only add features I actually use. That said, contributions are welcome.
 
-If you need more features, please open an issue or pull request with an image or a video to show your color scheme.
+### How to contribute
 
-Hope you enjoy it! I look forward to more highlight styles from you.
+1. Fork the repo and create a branch: `git checkout -b your-feature`
+2. Make your changes and test them in Neovim
+3. Commit with a clear message and open a pull request
+
+### What's welcome
+
+- New highlight builder modules (see [Custom modules](#custom-modules) for the `build` format)
+- Tweaks to existing palettes or new built-in palettes
+- Bug fixes and luadoc/type annotation improvements
+- README fixes and clarifications
+
+### Before you open a PR
+
+- Please run your changes in a real Neovim session (`nvim -u NONE` + `require("witch").setup({})`)
+- If you're adding a new highlight group or palette, include a screenshot or short video showing the result
+- Keep changes small and focused — one feature or fix per PR
+
+Thanks for helping make Witch better!
 
 ## License
 
