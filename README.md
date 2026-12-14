@@ -116,6 +116,7 @@ require("witch").setup({
         notify     = { event = "CursorHold" },
         noice      = { event = "CursorHold" },
         navic      = { event = "LspAttach" },
+        ["url-open"] = { event = "CursorHold" },
     },
 })
 ```
@@ -186,6 +187,7 @@ All modules below ship with Witch. Each is defined under `lua/witch/builder/core
 | `notify`     | [nvim-notify](https://github.com/rcarriga/nvim-notify) popups.                                                                             |
 | `noice`      | [noice.nvim](https://github.com/folke/noice.nvim) cmdline and popup groups.                                                                |
 | `navic`      | [nvim-navic](https://github.com/SmiteshP/nvim-navic) breadcrumb icons and text.                                                            |
+| `url-open`   | [url-open](https://github.com/sontungexpt/url-open) — inline link detection and confirm window groups.                                       |
 
 To list them at runtime:
 

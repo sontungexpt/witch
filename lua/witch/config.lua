@@ -105,6 +105,11 @@ local config = {
 			event = "LspAttach",
 			build = "witch.builder.extra.navic",
 		},
+
+		["url-open"] = {
+			build = "witch.builder.extra.url-open",
+			event = "CursorHold",
+		},
 	},
 }
 
