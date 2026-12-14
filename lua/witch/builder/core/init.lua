@@ -75,6 +75,7 @@ return function(palette, palette_name)
 		{ "TermCursor", link = "Cursor" },
 		{ "lCursor", link = "Cursor" },
 		{ "CursorIM", link = "Cursor" },
+		{ "MCursor", link = "Cursor" },
 
 		{ "LineNr", fg = palette.fg_muted },
 		{ "LineNrAbove", link = "LineNr" },
