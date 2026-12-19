@@ -35,18 +35,20 @@ https://github.com/sontungexpt/witch/assets/92097639/ebf730fc-3218-427f-b8a5-ae0
 
 ## Installation
 
+### lazy.nvim
+
 ```lua
--- lazy.nvim
 {
     "sontungexpt/witch",
     priority = 1000,   -- load before other plugins so colors apply first
-    lazy = false,      -- required: the colorscheme must load during startup
+    lazy = false,      -- required: a colorscheme must load during startup
     opts = {},         -- passed to require("witch").setup()
 }
 ```
 
+### vim.pack (Neovim 0.12+)
+
 ```lua
--- vim.pack (Neovim 0.12+)
 -- Note: unlike lazy.nvim, vim.pack does not call setup() for you.
 vim.pack.add({
     { src = "https://github.com/sontungexpt/witch" },
@@ -55,6 +57,8 @@ require("witch").setup({})
 ```
 
 No configuration is required — with `opts = {}` Witch applies the default `umber` palette. Switch palettes anytime with `:Witch light`, `:Witch dark`, `:Witch parchment`, `:Witch nocturne`, or `:Witch umber`. Press `<Tab>` after `:Witch` to fuzzy-match over the built-in palette names.
+
+> **Note:** Because Witch is a colorscheme, it must be loaded at startup (`lazy = false`). You cannot lazy-load it with lazy.nvim's `event` or `ft` — colors need to exist before any buffer is rendered. Lazy-loading happens inside Witch at the **module** level (see [Lazy-loading rules](#lazy-loading-rules) below), where individual highlight modules wait for their own `ft` or `event` triggers.
 
 ## Setup
 
@@ -322,6 +326,8 @@ Each module answers one question: **when should its highlights be applied?**
 
 If `lazy` is not `false` and you give **neither** `ft` nor `event`, the module is enabled but **never loads** on its own — a trigger is required, or you can load it yourself at any time (see [Manual lazy-loading](#manual-lazy-loading-with-load_module_once)).
 
+> These `ft` and `event` fields belong to **Witch's own module loader**, not lazy.nvim's plugin-level `event`/`ft`. They only control when Witch applies that module's highlight groups. Witch itself (the colorscheme) still loads at startup via lazy.nvim's `lazy = false` — you cannot lazy-load a colorscheme with lazy.nvim's `event` or `ft`.
+
 Typical recipes:
 
 ```lua
@@ -350,7 +356,7 @@ ft = "NvimTree"
 ft = { "markdown", "tex", "html" }
 ```
 
-`event` accepts all lazy.nvim-style shapes:
+`event` accepts these shapes:
 
 | You write                                        | What happens                                  |
 | ------------------------------------------------ | --------------------------------------------- |
@@ -368,6 +374,18 @@ A few behaviors worth knowing:
 - A module loads **at most once per session**; afterwards its highlights are simply re-applied on every palette switch.
 - Filetypes of buffers that are already open when you call `setup` are detected too — those modules load immediately instead of waiting for the next `FileType`.
 - This is all internal plumbing, but if you're curious: filetype, plain-event and `User` triggers share one batched autocmd each; glob-pattern triggers get a private autocmd that removes itself after the first match.
+
+### Using lazy.nvim's `VeryLazy`
+
+If you want a module to load when lazy.nvim finishes loading all plugins, use `event = { User = "VeryLazy" }`:
+
+```lua
+modules = {
+    ["blink-cmp"] = { event = { User = "VeryLazy" }, enabled = true },
+}
+```
+
+This fires once lazy.nvim has finished loading — handy for completion highlights that only matter once your completion plugin is ready.
 
 ### Manual lazy-loading with `load_module_once`
 

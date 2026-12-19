@@ -108,7 +108,12 @@ local config = {
 
 		["url-open"] = {
 			build = "witch.builder.extra.url-open",
-			event = "CursorHold",
+			event = {
+                User = {
+                    "UrlOpenConfirmStart",
+                    "UrlOpenHighlightStart",
+                },
+			},
 		},
 	},
 }

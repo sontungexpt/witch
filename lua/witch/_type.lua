@@ -220,7 +220,7 @@
 --- @field lazy?    boolean If `false`, the module is loaded immediately during setup.
 --- @field ft?      string|string[] Filetype(s) that trigger loading.
 ---
---- `event` supports lazy.nvim-style forms:
+--- `event` supports these forms (Witch's own module-loader triggers, not lazy.nvim's plugin-level `event`/`ft`):
 ---   - `"TermOpen"` — single event, default pattern.
 ---   - `{ "InsertEnter", "CmdlineEnter" }` — multiple events, default pattern.
 ---   - `{ User = "LazyLoad" }` — event → pattern.
