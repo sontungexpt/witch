@@ -248,12 +248,13 @@ local function setup_lazy_modules(augroup)
 	end
 
 	-- 3. Single batched autocmd for standard (pattern-less) events.
-	--    No self-destruct — the autocmd stays alive but becomes a no-op once
-	--    every event has been consumed (preserves original behavior).
+	--    One entry per event type; `return true` deletes the entry when its
+	--    bucket is drained. Entries that fired earlier become no-ops.
 	if next(modules_by_event) then
 		autocmd(vim.tbl_keys(modules_by_event), {
 			group = augroup,
-			callback = function(args) drain_trigger(modules_by_event, args.event) end,
+			once = true,
+			callback = function(args) return drain_trigger(modules_by_event, args.event) end,
 		})
 	end
 
