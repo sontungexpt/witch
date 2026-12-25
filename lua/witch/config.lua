@@ -109,10 +109,7 @@ local config = {
 		["url-open"] = {
 			build = "witch.builder.extra.url-open",
 			event = {
-                User = {
-                    "UrlOpenConfirmStart",
-                    "UrlOpenHighlightStart",
-                },
+                User = "UrlOpenThemeLoad",
 			},
 		},
 	},
