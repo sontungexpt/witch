@@ -81,6 +81,16 @@ local config = {
 			ft = "NvimTree",
 		},
 
+		mason = {
+			build = "witch.builder.extra.mason",
+			ft = "mason",
+		},
+
+		["mason-scout"] = {
+			build = "witch.builder.extra.mason-scout",
+			ft = "mason-scout",
+		},
+
 		cmp = {
 			event = { "InsertEnter", "CmdlineEnter" },
 			build = "witch.builder.extra.cmp",
