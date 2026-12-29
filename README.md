@@ -58,7 +58,7 @@ require("witch").setup({})
 
 No configuration is required — with `opts = {}` Witch applies the default `umber` palette. Switch palettes anytime with `:Witch light`, `:Witch dark`, `:Witch parchment`, `:Witch nocturne`, or `:Witch umber`. Press `<Tab>` after `:Witch` to fuzzy-match over the built-in palette names.
 
-> **Note:** Because Witch is a colorscheme, it must be loaded at startup (`lazy = false`). You cannot lazy-load it with lazy.nvim's `event` or `ft` — colors need to exist before any buffer is rendered. Lazy-loading happens inside Witch at the **module** level (see [Lazy-loading rules](#lazy-loading-rules) below), where individual highlight modules wait for their own `ft` or `event` triggers.
+> **Note:** Because Witch is a colorscheme, it must be loaded at startup (`lazy = false`). You cannot lazy-load it with lazy.nvim's `event` or `ft` — colors need to exist before any buffer is rendered. Lazy-loading happens inside Witch at the **module** level (see [Lazy-loading rules](#lazy-loading-rules) below), where individual highlight modules wait for their own `ft`, `event`, or `link_contains` triggers.
 
 ## Setup
 
@@ -99,12 +99,13 @@ require("witch").setup({
     },
 
     -- Per-module configuration. Enabled by default:
-    -- core, treesitter, lsp, terminal, markup, blink-cmp, bracket, indentline.
+    -- core, diagnostic, treesitter, lsp, terminal, markup, blink-cmp, bracket, indentline.
     -- User module tables are deep-merged with the built-in defaults (which
     -- also carry a `build` string pointing at each builder file), so omitting
     -- `build` here keeps the built-in lazy-loaded builders.
     modules = {
         core       = { lazy = false, enabled = true },
+        diagnostic = { event = "DiagnosticChanged", link_contains = "Diagnostic", enabled = true },
         treesitter = { event = "FileType", enabled = true },
         lsp        = { event = "LspAttach", enabled = true },
         ["blink-cmp"] = { event = { "InsertEnter", "CmdlineEnter" }, enabled = true },
@@ -115,6 +116,7 @@ require("witch").setup({
 
         -- Disabled by default — add `enabled = true` to use them.
         nvimtree   = { ft = "NvimTree" },
+        mason      = { ft = "mason" },
         cmp        = { event = { "InsertEnter", "CmdlineEnter" } },
         dap        = {},   -- no trigger: load with require("witch").load_module_once("dap")
         notify     = { event = "CursorHold" },
@@ -169,29 +171,33 @@ modules = {
 --- @field lazy?    boolean                 If `false`, load during setup.
 --- @field ft?      string|string[]         Filetype(s) that trigger loading.
 --- @field event?   string|string[]|table<string, string|string[]>  Event trigger(s).
+--- @field link_contains? string|string[]  Load when another plugin sets a highlight whose `link` target contains one of these strings (plain substring match).
 ```
 
 ### Built-in modules
 
 All modules below ship with Witch. Each is defined under `lua/witch/builder/core/<name>.lua` or `lua/witch/builder/extra/<name>.lua` as a file that **returns its builder function**, and the default config points each module's `build` at that file (as a string path) — so a builder file is `require`d only when the module loads, not at startup. You can enable, disable, override triggers, replace its `build`, or point its `build` at your own builder file from `setup`.
 
-| Name         | Highlights                                                                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `core`       | Base editor groups — `Normal`, `Comment`, `Visual`, `Search`, `StatusLine`, popups, borders, etc. **Required** — every palette expects it. |
-| `treesitter` | Tree-sitter capture groups — `@function`, `@keyword`, `@variable`, `@type`, `@string`, …                                                   |
-| `lsp`        | LSP semantic tokens and diagnostic groups (`DiagnosticError`, …).                                                                          |
-| `blink-cmp`  | [blink.cmp](https://github.com/Saghen/blink.cmp) completion menu.                                                                          |
-| `cmp`        | [nvim-cmp](https://github.com/hrsh7th/nvim-cmp) completion menu (alternative to `blink-cmp`).                                              |
-| `terminal`   | `:terminal` buffer groups — `TermCursor`, terminal color table.                                                                            |
-| `bracket`    | [rainbow-delimiters.nvim](https://github.com/HiPhish/rainbow-delimiters.nvim) — `RainbowDelimiter*` nesting colors.                       |
-| `indentline` | Indent guide characters (`IblIndent`, `IblScope`, …).                                                                                      |
-| `markup`     | Markup-specific groups — headings, code blocks, links, tables.                                                                           |
-| `nvimtree`   | [nvim-tree.lua](https://github.com/nvim-tree/nvim-tree.lua) explorer.                                                                      |
-| `dap`        | [nvim-dap](https://github.com/mfussenegger/nvim-dap) + [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui).                             |
-| `notify`     | [nvim-notify](https://github.com/rcarriga/nvim-notify) popups.                                                                             |
-| `noice`      | [noice.nvim](https://github.com/folke/noice.nvim) cmdline and popup groups.                                                                |
-| `navic`      | [nvim-navic](https://github.com/SmiteshP/nvim-navic) breadcrumb icons and text.                                                            |
-| `url-open`   | [url-open](https://github.com/sontungexpt/url-open) — inline link detection and confirm window groups.                                       |
+| Name          | Highlights                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `core`        | Base editor groups — `Normal`, `Comment`, `Visual`, `Search`, `StatusLine`, popups, borders, etc. **Required** — every palette expects it. |
+| `treesitter`  | Tree-sitter capture groups — `@function`, `@keyword`, `@variable`, `@type`, `@string`, …                                                   |
+| `diagnostic`  | Diagnostic groups (`DiagnosticError`, `DiagnosticWarn`, …). Loaded on demand when another plugin links to `Diagnostic*`, and on `DiagnosticChanged`. |
+| `lsp`         | LSP semantic tokens and LSP UI groups (references, code lens, signature, …).                                                               |
+| `blink-cmp`   | [blink.cmp](https://github.com/Saghen/blink.cmp) completion menu.                                                                          |
+| `cmp`         | [nvim-cmp](https://github.com/hrsh7th/nvim-cmp) completion menu (alternative to `blink-cmp`).                                              |
+| `terminal`    | `:terminal` buffer groups — `TermCursor`, terminal color table.                                                                            |
+| `bracket`     | [rainbow-delimiters.nvim](https://github.com/HiPhish/rainbow-delimiters.nvim) — `RainbowDelimiter*` nesting colors.                       |
+| `indentline`  | Indent guide characters (`IblIndent`, `IblScope`, `SnacksIndent*`, …).                                                                     |
+| `markup`      | Markup-specific groups — headings, code blocks, links, tables.                                                                             |
+| `nvimtree`    | [nvim-tree.lua](https://github.com/nvim-tree/nvim-tree.lua) explorer.                                                                      |
+| `mason`       | [mason.nvim](https://github.com/mason-org/mason.nvim) UI groups.                                                                           |
+| `mason-scout` | [mason-scout](https://github.com/sontungexpt/mason-scout) UI groups.                                                                       |
+| `dap`         | [nvim-dap](https://github.com/mfussenegger/nvim-dap) + [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui).                             |
+| `notify`      | [nvim-notify](https://github.com/rcarriga/nvim-notify) popups.                                                                             |
+| `noice`       | [noice.nvim](https://github.com/folke/noice.nvim) cmdline and popup groups.                                                                |
+| `navic`       | [nvim-navic](https://github.com/SmiteshP/nvim-navic) breadcrumb icons and text.                                                            |
+| `url-open`    | [url-open](https://github.com/sontungexpt/url-open) — inline link detection and confirm window groups.                                    |
 
 To list them at runtime:
 
@@ -322,11 +328,11 @@ Notes for the string form:
 Each module answers one question: **when should its highlights be applied?**
 
 - `lazy = false` — apply during `setup` (used by `core`, which everything else depends on)
-- otherwise — wait for a trigger given by `ft` (a filetype) or `event` (a Neovim event)
+- otherwise — wait for a trigger given by `ft` (a filetype), `event` (a Neovim event), or `link_contains` (a highlight-link match)
 
-If `lazy` is not `false` and you give **neither** `ft` nor `event`, the module is enabled but **never loads** on its own — a trigger is required, or you can load it yourself at any time (see [Manual lazy-loading](#manual-lazy-loading-with-load_module_once)).
+If `lazy` is not `false` and you give **no** `ft`, `event`, or `link_contains` trigger, the module is enabled but **never loads** on its own — a trigger is required, or you can load it yourself at any time (see [Manual lazy-loading](#manual-lazy-loading-with-load_module_once)).
 
-> These `ft` and `event` fields belong to **Witch's own module loader**, not lazy.nvim's plugin-level `event`/`ft`. They only control when Witch applies that module's highlight groups. Witch itself (the colorscheme) still loads at startup via lazy.nvim's `lazy = false` — you cannot lazy-load a colorscheme with lazy.nvim's `event` or `ft`.
+> These `ft`, `event`, and `link_contains` fields belong to **Witch's own module loader**, not lazy.nvim's plugin-level `event`/`ft`. They only control when Witch applies that module's highlight groups. Witch itself (the colorscheme) still loads at startup via lazy.nvim's `lazy = false` — you cannot lazy-load a colorscheme with lazy.nvim's `event` or `ft`.
 
 Typical recipes:
 
@@ -344,6 +350,9 @@ modules = {
 
     -- Load on the first of several events
     ["blink-cmp"] = { event = { "InsertEnter", "CmdlineEnter" }, enabled = true },
+
+    -- Load when another plugin links to a matching highlight group
+    diagnostic = { event = "DiagnosticChanged", link_contains = "Diagnostic", enabled = true },
 }
 ```
 
@@ -369,10 +378,18 @@ ft = { "markdown", "tex", "html" }
 | `event = { User = { "LazyLoad", "VeryLazy" } }` | Load on the first of these `User` events. |
 | `event = { User = true }`                        | Load on **any** `User` event.                 |
 
+`link_contains` accepts a string or a list of plain substrings — the module loads when another plugin calls `vim.api.nvim_set_hl()` with a `link` target containing any of them:
+
+```lua
+link_contains = "Diagnostic"
+link_contains = { "Diagnostic", "Lsp" }
+```
+
 A few behaviors worth knowing:
 
 - A module loads **at most once per session**; afterwards its highlights are simply re-applied on every palette switch.
 - Filetypes of buffers that are already open when you call `setup` are detected too — those modules load immediately instead of waiting for the next `FileType`.
+- `link_contains` watches `vim.api.nvim_set_hl()` calls (plain substring match). It won't catch `:highlight link` commands or pre-captured API references.
 - This is all internal plumbing, but if you're curious: filetype, plain-event and `User` triggers share one batched autocmd each; glob-pattern triggers get a private autocmd that removes itself after the first match.
 
 ### Using lazy.nvim's `VeryLazy`

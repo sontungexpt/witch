@@ -110,10 +110,12 @@ end
 --- Keep this function local to avoid polluting the global namespace.
 --- Ensure a module is loaded only once.
 --- @param name string
+--- @return boolean loaded
 M.load_module_once = function(name)
-	if loaded_modules[name] then return end
+	if loaded_modules[name] then return false end
 	loaded_modules[name] = true
 	load_module_inner(name, M.active_palette(), M.active_palette_name())
+	return true
 end
 
 --- Set up lazy loading for all modules based on `ft` or `event` triggers.
@@ -131,6 +133,10 @@ local function setup_lazy_modules(augroup)
 	--- Pattern-less events → modules. Batched into a single autocmd below.
 	--- @type table<string, string[]>
 	local modules_by_event = {}
+
+	--- Link-substring → modules. Used by a global nvim_set_hl hook below.
+	--- @type table<string, string[]>
+	local modules_by_link_contains = {}
 
 	--- Append `name` to a module list keyed by `key` in `bucket`.
 	--- @param bucket table<string, string[]>
@@ -175,6 +181,16 @@ local function setup_lazy_modules(augroup)
 				elseif ft_type == "table" then
 					for _, f in ipairs(ft) do
 						register(modules_by_ft, f, name)
+					end
+				end
+
+				local lc = mod.link_contains
+				local lc_type = type(lc)
+				if lc_type == "string" then
+					register(modules_by_link_contains, lc, name)
+				elseif lc_type == "table" then
+					for _, pat in ipairs(lc) do
+						register(modules_by_link_contains, pat, name)
 					end
 				end
 
@@ -266,6 +282,22 @@ local function setup_lazy_modules(augroup)
 			pattern = vim.tbl_keys(modules_by_user_event),
 			callback = function(args) return drain_trigger(modules_by_user_event, args.match) end,
 		})
+	end
+
+	-- 5. Load modules on demand when another plugin links to a matching highlight.
+	if next(modules_by_link_contains) then
+		rawset(vim.api, "nvim_set_hl", function(ns_id, name, val)
+			local link = val.link_global or val.link
+			if type(link) == "string" then
+				for pattern in pairs(modules_by_link_contains) do
+					if link:find(pattern, 1, true) and drain_trigger(modules_by_link_contains, pattern) then
+						rawset(vim.api, "nvim_set_hl", nvim_set_hl)
+						break
+					end
+				end
+			end
+			return nvim_set_hl(ns_id, name, val)
+		end)
 	end
 end
 

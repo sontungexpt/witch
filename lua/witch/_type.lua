@@ -227,6 +227,7 @@
 ---   - `{ User = { "LazyLoad", "VeryLazy" } }` — event → multiple patterns.
 ---   - `{ InsertEnter = true }` — non-string/non-table value → default pattern.
 --- @field event?   string|string[]|table<string, string|string[]> Event(s) that trigger loading.
+--- @field link_contains? string|string[] Load this module when another plugin sets a highlight whose `link` contains one of these strings.
 
 --- @class witch.Config.Modules
 --- Per-module configuration overrides. Keys are module names; extra string keys are custom modules.

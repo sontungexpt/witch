@@ -21,6 +21,13 @@ local config = {
 			build = "witch.builder.core",
 		},
 
+		diagnostic = {
+			enabled = true,
+			event = "DiagnosticChanged",
+			link_contains = "Diagnostic",
+			build = "witch.builder.core.diagnostic",
+		},
+
 		treesitter = {
 			event = "FileType",
 			enabled = true,
