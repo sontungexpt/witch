@@ -11,7 +11,7 @@ return function(palette, palette_name)
 
 		-- Snacks Indent
 		{ "SnacksIndent", link = "IblIndent" },
-		{ "SnacksIndentScope", fg = palette.purple, nocombine = true },
+		{ "SnacksIndentScope", link = "IblScope" },
 		{ "SnacksIndentChunk", link = "SnacksIndentScope" },
 	}
 end
