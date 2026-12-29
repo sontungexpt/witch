@@ -287,12 +287,14 @@ local function setup_lazy_modules(augroup)
 	-- 5. Load modules on demand when another plugin links to a matching highlight.
 	if next(modules_by_link_contains) then
 		rawset(vim.api, "nvim_set_hl", function(ns_id, name, val)
-			local link = val.link_global or val.link
-			if type(link) == "string" then
-				for pattern in pairs(modules_by_link_contains) do
-					if link:find(pattern, 1, true) and drain_trigger(modules_by_link_contains, pattern) then
-						rawset(vim.api, "nvim_set_hl", nvim_set_hl)
-						break
+			if next(modules_by_link_contains) then
+				local link = val.link_global or val.link
+				if type(link) == "string" then
+					for pattern in pairs(modules_by_link_contains) do
+						if link:find(pattern, 1, true) and drain_trigger(modules_by_link_contains, pattern) then
+							rawset(vim.api, "nvim_set_hl", nvim_set_hl)
+							break
+						end
 					end
 				end
 			end
