@@ -122,21 +122,23 @@ end
 --- This batches all filetype and event triggers into single autocmds for performance.
 --- @param augroup integer The autocmd group ID to use for the lazy loading autocmds.
 local function setup_lazy_modules(augroup)
-	--- Filetype → modules. Batched into a single `FileType` autocmd below.
-	--- @type table<string, string[]>
-	local modules_by_ft = {}
+	local buckets = {
+		--- Filetype → modules. Batched into a single `FileType` autocmd below.
+		--- @type table<string, string[]>
+		ft = {},
 
-	--- User event name → modules. Batched into a single `User` autocmd below.
-	--- @type table<string, string[]>
-	local modules_by_user_event = {}
+		--- User event name → modules. Batched into a single `User` autocmd below.
+		--- @type table<string, string[]>
+		user_event = {},
 
-	--- Pattern-less events → modules. Batched into a single autocmd below.
-	--- @type table<string, string[]>
-	local modules_by_event = {}
+		--- Pattern-less event_name → modules. Batched into a single autocmd below.
+		--- @type table<string, string[]>
+		event = {},
 
-	--- Link-substring → modules. Used by a global nvim_set_hl hook below.
-	--- @type table<string, string[]>
-	local modules_by_link_contains = {}
+		--- Link-substring → modules. Used by a global nvim_set_hl hook below.
+		--- @type table<string, string[]>
+		link_contains = {},
+	}
 
 	--- Append `name` to a module list keyed by `key` in `bucket`.
 	--- @param bucket table<string, string[]>
@@ -151,18 +153,33 @@ local function setup_lazy_modules(augroup)
 		list[#list + 1] = name
 	end
 
+	--- Remove a loaded module from all trigger buckets so stale triggers do not keep pending work.
+	--- @param name string
+	local function purge_loaded(name)
+		for _, b in pairs(buckets) do
+			for k, names in pairs(b) do
+				for j = #names, 1, -1 do
+					if names[j] == name then table.remove(names, j) end
+				end
+				if names[1] == nil then b[k] = nil end
+			end
+		end
+	end
+
 	--- Pop the module list stored at `bucket[key]`, load each module, and
 	--- report whether `bucket` is now empty (so the caller can self-destruct
 	--- its autocmd).
-	--- @param bucket table<string, string[]>
-	--- @param key string
-	--- @return boolean empty
+	--- @param bucket table<string, string[]> Trigger bucket (trigger key -> module names).
+	--- @param key string Trigger key to drain.
+	--- @return boolean empty `true` when the bucket has no remaining triggers.
 	local function drain_trigger(bucket, key)
 		local names = bucket[key]
-		if not names then return false end
-		bucket[key] = nil
-		for _, name in ipairs(names) do
-			M.load_module_once(name)
+		if names then
+			bucket[key] = nil
+			for i = 1, #names do
+				local name = names[i]
+				if M.load_module_once(name) then purge_loaded(name) end
+			end
 		end
 		return next(bucket) == nil
 	end
@@ -177,48 +194,48 @@ local function setup_lazy_modules(augroup)
 				local ft = mod.ft
 				local ft_type = type(ft)
 				if ft_type == "string" then
-					register(modules_by_ft, ft, name)
+					register(buckets.ft, ft, name)
 				elseif ft_type == "table" then
 					for _, f in ipairs(ft) do
-						register(modules_by_ft, f, name)
+						register(buckets.ft, f, name)
 					end
 				end
 
 				local lc = mod.link_contains
 				local lc_type = type(lc)
 				if lc_type == "string" then
-					register(modules_by_link_contains, lc, name)
+					register(buckets.link_contains, lc, name)
 				elseif lc_type == "table" then
 					for _, pat in ipairs(lc) do
-						register(modules_by_link_contains, pat, name)
+						register(buckets.link_contains, pat, name)
 					end
 				end
 
 				local event = mod.event
 				local event_type = type(event)
 				if event_type == "string" then
-					register(modules_by_event, event, name)
+					register(buckets.event, event, name)
 				elseif event_type == "table" then
 					for ev, pattern in pairs(event) do
 						local ev_type = type(ev)
 						if ev_type == "number" then
 							-- event = { "InsertEnter", "CmdlineEnter" }
 							---@cast pattern string
-							register(modules_by_event, pattern, name)
+							register(buckets.event, pattern, name)
 						elseif ev_type == "string" then
 							local pattern_type = type(pattern)
 							if ev == "User" then
 								-- event = { User = "LazyLoad" }
 								-- event = { User = { "LazyLoad", "VeryLazy" } }
 								if pattern_type == "string" then
-									register(modules_by_user_event, pattern, name)
+									register(buckets.user_event, pattern, name)
 								elseif pattern_type == "table" then
 									for _, ue in ipairs(pattern) do
-										register(modules_by_user_event, ue, name)
+										register(buckets.user_event, ue, name)
 									end
 								else
 									-- event = { User = true }
-									register(modules_by_event, "User", name)
+									register(buckets.event, "User", name)
 								end
 							elseif pattern_type == "string" or pattern_type == "table" then
 								-- event = { BufEnter = "*.lua" } — glob, not batched
@@ -226,11 +243,13 @@ local function setup_lazy_modules(augroup)
 									group = augroup,
 									once = true,
 									pattern = pattern,
-									callback = function() M.load_module_once(name) end,
+									callback = function()
+										if M.load_module_once(name) then purge_loaded(name) end
+									end,
 								})
 							else
 								-- event = { InsertEnter = true }
-								register(modules_by_event, ev, name)
+								register(buckets.event, ev, name)
 							end
 						end
 					end
@@ -240,24 +259,20 @@ local function setup_lazy_modules(augroup)
 	end
 
 	-- 2. Single batched FileType autocmd
-	if next(modules_by_ft) then
+	if next(buckets.ft) then
 		autocmd("FileType", {
 			group = augroup,
-			pattern = vim.tbl_keys(modules_by_ft),
-			callback = function(args) return drain_trigger(modules_by_ft, args.match) end,
+			pattern = vim.tbl_keys(buckets.ft),
+			callback = function(args) return drain_trigger(buckets.ft, args.match) end,
 		})
 
 		vim.schedule(function()
 			-- Catch buffers already open before setup
+			local opts = { buf = 0 }
 			for _, buf in ipairs(api.nvim_list_bufs()) do
 				if api.nvim_buf_is_valid(buf) then
-					local names = modules_by_ft[vim.bo[buf].filetype]
-					if names then
-						modules_by_ft[vim.bo[buf].filetype] = nil
-						for _, name in ipairs(names) do
-							M.load_module_once(name)
-						end
-					end
+					opts.buf = buf
+					drain_trigger(buckets.ft, api.nvim_get_option_value("filetype", opts))
 				end
 			end
 		end)
@@ -266,33 +281,35 @@ local function setup_lazy_modules(augroup)
 	-- 3. Single batched autocmd for standard (pattern-less) events.
 	--    One entry per event type; `return true` deletes the entry when its
 	--    bucket is drained. Entries that fired earlier become no-ops.
-	if next(modules_by_event) then
-		autocmd(vim.tbl_keys(modules_by_event), {
+	if next(buckets.event) then
+		autocmd(vim.tbl_keys(buckets.event), {
 			group = augroup,
 			once = true,
-			callback = function(args) return drain_trigger(modules_by_event, args.event) end,
+			callback = function(args) return drain_trigger(buckets.event, args.event) end,
 		})
 	end
 
 	-- 4. Single batched `User` autocmd — pattern = union of all names,
 	--    dispatch by args.match (= the fired user event name).
-	if next(modules_by_user_event) then
+	if next(buckets.user_event) then
 		autocmd("User", {
 			group = augroup,
-			pattern = vim.tbl_keys(modules_by_user_event),
-			callback = function(args) return drain_trigger(modules_by_user_event, args.match) end,
+			pattern = vim.tbl_keys(buckets.user_event),
+			callback = function(args) return drain_trigger(buckets.user_event, args.match) end,
 		})
 	end
 
 	-- 5. Load modules on demand when another plugin links to a matching highlight.
-	if next(modules_by_link_contains) then
+	if next(buckets.link_contains) then
 		rawset(vim.api, "nvim_set_hl", function(ns_id, name, val)
-			if next(modules_by_link_contains) then
+			if next(buckets.link_contains) then
 				local link = val.link_global or val.link
 				if type(link) == "string" then
-					for pattern in pairs(modules_by_link_contains) do
-						if link:find(pattern, 1, true) and drain_trigger(modules_by_link_contains, pattern) then
-							rawset(vim.api, "nvim_set_hl", nvim_set_hl)
+					for pattern in pairs(buckets.link_contains) do
+						if link:find(pattern, 1, true) then
+							if drain_trigger(buckets.link_contains, pattern) then
+								rawset(vim.api, "nvim_set_hl", nvim_set_hl)
+							end
 							break
 						end
 					end
