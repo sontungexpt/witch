@@ -6,10 +6,12 @@ return function(palette, palette_name)
 		{ "IblScope", fg = palette.purple, nocombine = true },
 		{ "IblIndent", fg = palette.border_subtle, nocombine = true },
 
+		-- Blink Indent
 		{ "BlinkIndent", link = "IblIndent" },
 
-		-- indent-blankline v2
-		{ "IndentBlanklineChar", link = "IblIndent" },
-		{ "IndentBlanklineContextChar", link = "IblScope" },
+		-- Snacks Indent
+		{ "SnacksIndent", link = "IblIndent" },
+		{ "SnacksIndentScope", fg = palette.purple, nocombine = true },
+		{ "SnacksIndentChunk", link = "SnacksIndentScope" },
 	}
 end
