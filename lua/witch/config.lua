@@ -90,12 +90,7 @@ local config = {
 
 		mason = {
 			build = "witch.builder.extra.mason",
-			ft = "mason",
-		},
-
-		["mason-scout"] = {
-			build = "witch.builder.extra.mason-scout",
-			ft = "mason-scout",
+			ft = {"mason", "mason-scout"},
 		},
 
 		cmp = {

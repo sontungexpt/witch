@@ -191,8 +191,7 @@ All modules below ship with Witch. Each is defined under `lua/witch/builder/core
 | `indentline`  | Indent guide characters (`IblIndent`, `IblScope`, `SnacksIndent*`, …).                                                                     |
 | `markup`      | Markup-specific groups — headings, code blocks, links, tables.                                                                             |
 | `nvimtree`    | [nvim-tree.lua](https://github.com/nvim-tree/nvim-tree.lua) explorer.                                                                      |
-| `mason`       | [mason.nvim](https://github.com/mason-org/mason.nvim) UI groups.                                                                           |
-| `mason-scout` | [mason-scout](https://github.com/sontungexpt/mason-scout) UI groups.                                                                       |
+| `mason`       | [mason.nvim](https://github.com/mason-org/mason.nvim) and [mason-scout](https://github.com/sontungexpt/mason-scout) UI groups.             |
 | `dap`         | [nvim-dap](https://github.com/mfussenegger/nvim-dap) + [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui).                             |
 | `notify`      | [nvim-notify](https://github.com/rcarriga/nvim-notify) popups.                                                                             |
 | `noice`       | [noice.nvim](https://github.com/folke/noice.nvim) cmdline and popup groups.                                                                |

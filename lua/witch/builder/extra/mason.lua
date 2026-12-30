@@ -1,38 +1,31 @@
 --- @param palette witch.Palette
 --- @param palette_name witch.PaletteName
 return function(palette, palette_name)
+	local bg, fg = palette.bg, palette.fg_muted
+	local accent, accent_alt = palette.orange, palette.cyan
+
 	return {
-		-- ====================================================================
-		-- MASON: BASE
-		-- ====================================================================
+		-- Mason
 		{ "MasonNormal", link = "NormalFloat" },
 		{ "MasonBackdrop", bg = palette.bg_bar },
 		{ "MasonHeading", fg = palette.fg_strong, bold = true },
+		{ "MasonHeader", fg = bg, bg = accent, bold = true },
+		{ "MasonHeaderSecondary", fg = bg, bg = accent_alt, bold = true },
 
-		-- ====================================================================
-		-- MASON: HEADERS
-		-- ====================================================================
-		{ "MasonHeader", fg = palette.bg, bg = palette.orange, bold = true },
-		{ "MasonHeaderSecondary", fg = palette.bg, bg = palette.cyan, bold = true },
-
-		-- ====================================================================
-		-- MASON: HIGHLIGHTS
-		-- ====================================================================
-		{ "MasonHighlight", fg = palette.cyan },
-		{ "MasonHighlightBlock", fg = palette.bg, bg = palette.cyan },
-		{ "MasonHighlightBlockBold", fg = palette.bg, bg = palette.cyan, bold = true },
-		{ "MasonHighlightSecondary", fg = palette.orange },
-		{ "MasonHighlightBlockSecondary", fg = palette.bg, bg = palette.orange },
-		{ "MasonHighlightBlockBoldSecondary", fg = palette.bg, bg = palette.orange, bold = true },
+		{ "MasonHighlight", fg = accent_alt },
+		{ "MasonHighlightBlock", fg = bg, bg = accent_alt },
+		{ "MasonHighlightBlockBold", link = "MasonHeaderSecondary" },
+		{ "MasonHighlightSecondary", fg = accent },
+		{ "MasonHighlightBlockSecondary", fg = bg, bg = accent },
+		{ "MasonHighlightBlockBoldSecondary", link = "MasonHeader" },
 		{ "MasonLink", link = "MasonHighlight" },
 
-		-- ====================================================================
-		-- MASON: MUTED / STATUS
-		-- ====================================================================
-		{ "MasonMuted", fg = palette.fg_muted },
-		{ "MasonMutedBlock", fg = palette.bg, bg = palette.fg_muted },
-		{ "MasonMutedBlockBold", fg = palette.bg, bg = palette.fg_muted, bold = true },
+		{ "MasonMuted", fg = fg },
+		{ "MasonMutedBlock", fg = bg, bg = palette.border },
+		{ "MasonMutedBlockBold", fg = bg, bg = palette.border, bold = true },
 		{ "MasonError", link = "ErrorMsg" },
 		{ "MasonWarning", link = "WarningMsg" },
+
+		-- Mason Scout (uses default links; no extra highlights needed. It already link to Mason Highlight)
 	}
 end
